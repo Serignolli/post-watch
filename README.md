@@ -1,70 +1,66 @@
 # PortWatch
 
-Visualizador local de portas e processos. Roda os comandos nativos de cada SO
-(`netstat`/`tasklist` no Windows, `ss` no Linux, `lsof` no macOS), cruza porta → PID → processo,
-e serve uma tabela com filtros em `http://localhost:8080`. Inclui kill de processo com confirmação.
+Local port and process viewer. Runs the native OS command (`netstat` on Windows,
+`ss` on Linux, `lsof` on macOS), cross-references port → PID → process name, and
+serves a filterable table at `http://localhost:8090`. Includes one-click process kill
+with confirmation.
 
-Arquitetura ports-and-adapters: a porta `PortScanner` (domínio) tem três adapters de saída,
-um por SO, selecionados em runtime por `ScannerConfig`.
+No Java, no runtime dependencies — a single self-contained binary.
 
-## Rodar em dev
+## Download
+
+Grab the latest binary for your OS from the [Releases](../../releases) page:
+
+| Platform | File |
+|---|---|
+| Windows (x64) | `portwatch-windows-amd64.exe` |
+| Linux (x64) | `portwatch-linux-amd64` |
+| macOS (Intel) | `portwatch-darwin-amd64` |
+| macOS (Apple Silicon) | `portwatch-darwin-arm64` |
+
+Run it and a browser tab opens automatically at `http://127.0.0.1:8090`.
+
+## Build from source
 
 ```bash
-mvn spring-boot:run
+git clone https://github.com/Serignolli/port-watch
+cd port-watch
+go build -o portwatch .
+./portwatch
 ```
 
-O navegador abre sozinho em `localhost:8080`. O servidor escuta só em `127.0.0.1`
-(não fica acessível pela rede).
+Requires Go 1.22+. No external dependencies — pure stdlib.
 
-## Build do JAR
+## Permissions
 
-```bash
-mvn clean package
-java -jar target/portwatch.jar
-```
+| OS | Notes |
+|---|---|
+| Windows | Run as Administrator to see process names owned by other users. Without admin, some names show as `?` and kill may fail. |
+| Linux | Run with `sudo` so `ss` can report PID/name for all processes. |
+| macOS | Run with `sudo` so `lsof` can see processes from other users. |
 
-## Gerar executável nativo (sem exigir Java instalado)
+## API
 
-`jpackage` já vem no JDK 21. Ele embute o runtime e gera um instalador/app por SO.
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/ports` | List of ports/connections |
+| GET | `/api/os` | Detected OS |
+| POST | `/api/kill/{pid}` | Terminate the process owning the PID |
 
-### Windows (.exe / instalador)
-```bash
-mvn clean package
-jpackage --type app-image ^
-  --name PortWatch ^
-  --input target ^
-  --main-jar portwatch.jar ^
-  --main-class org.springframework.boot.loader.launch.JarLauncher ^
-  --icon icon.ico ^
-  --win-console
-```
-Para pedir elevação de admin automaticamente, gere com `--type msi` e/ou ajuste o
-manifest do .exe (`requireAdministrator`). Sem admin o app funciona, mas o nome/PID
-de processos de *outros* usuários pode aparecer como `?` e o kill desses processos falha.
+## Security
 
-### Linux
-```bash
-jpackage --type app-image --name PortWatch --input target \
-  --main-jar portwatch.jar \
-  --main-class org.springframework.boot.loader.launch.JarLauncher
-```
-O `ss` lista o processo dono só com privilégio. Rode com `sudo` para ver PID/nome de tudo.
+- The server only listens on loopback (`127.0.0.1`). No port is exposed on the network.
+- Addresses bound to `0.0.0.0` / `::` are flagged as **exposed** — those are the ones to watch.
+- No remote scanning (no nmap-style probing): the tool only reports the state of your own host.
 
-### macOS
-```bash
-jpackage --type dmg --name PortWatch --input target \
-  --main-jar portwatch.jar \
-  --main-class org.springframework.boot.loader.launch.JarLauncher
-```
-O `lsof` precisa de privilégio para ver processos de outros usuários.
+## Contributing
 
-## Endpoints
-- `GET /api/ports` — lista de portas/conexões
-- `GET /api/os` — SO detectado
-- `POST /api/kill/{pid}` — encerra o processo dono do PID
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Notas de segurança
-- O backend só escuta em loopback. Nenhuma porta nova é exposta na rede.
-- Linhas com escuta em `0.0.0.0` / `::` são marcadas como **expostas** (visíveis na LAN) —
-  é o que você quer checar por segurança.
-- Não há varredura remota (tipo nmap): a ferramenta só reporta o estado do *seu* host.
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+---
+
+Open source project originally created by [Gabriel Serignolli](https://github.com/Serignolli).

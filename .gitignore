@@ -1,0 +1,5 @@
+portwatch
+portwatch.exe
+portwatch-*
+*.syso
+winres/icon.png
