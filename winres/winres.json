@@ -1,8 +1,7 @@
 {
-  "$schema": "https://raw.githubusercontent.com/tc-hib/go-winres/main/schema.json",
   "RT_GROUP_ICON": {
     "#1": {
-      "images": ["icon.png"]
+      "0000": "icon.png"
     }
   }
 }
